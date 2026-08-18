@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import asc
 import warnings
 
+from app.cache import cache
+
 # Suppress warnings from statsmodels/xgboost during fitting
 warnings.filterwarnings("ignore")
 
@@ -147,6 +149,11 @@ def generate_forecast(db: Session, city: str, fuel_type: str, days_ahead: int = 
     """
     Generate forecast comparing ARIMA and XGBoost, returning the best model.
     """
+    cache_key = f"forecast:{city}:{fuel_type}:{days_ahead}"
+    cached_result = cache.get(cache_key)
+    if cached_result:
+        return cached_result
+
     if not ARIMA:
         raise RuntimeError("ML dependencies (statsmodels, xgboost, scikit-learn) not installed.")
 
@@ -190,7 +197,7 @@ def generate_forecast(db: Session, city: str, fuel_type: str, days_ahead: int = 
             "predicted_price": round(p, 2)
         })
         
-    return {
+    result = {
         "city": city,
         "fuel_type": fuel_type,
         "model_used": best_model,
@@ -198,3 +205,8 @@ def generate_forecast(db: Session, city: str, fuel_type: str, days_ahead: int = 
         "rmse": round(best_rmse, 4),
         "predictions": predictions
     }
+    
+    # Cache for 12 hours since we only sync prices once a day
+    cache.set(cache_key, result, expire_seconds=43200)
+    
+    return result

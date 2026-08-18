@@ -3,7 +3,7 @@ API endpoints for fuel prices.
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from datetime import date
 
@@ -13,6 +13,7 @@ from app.services.price_service import get_current_prices, get_price_history
 from app.services.forecast_service import generate_forecast
 from app.services.anomaly_service import detect_anomalies
 from app.models import FuelType
+from app.exceptions import InvalidFuelTypeError
 
 router = APIRouter(prefix="/prices", tags=["prices"])
 
@@ -29,7 +30,7 @@ def read_current_prices(
     Can be filtered by city, state, or fuel type.
     """
     if fuel_type and fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
     
     return get_current_prices(db, city=city, state=state, fuel_type=fuel_type)
 
@@ -48,7 +49,7 @@ def read_price_history(
     Get historical prices based on filters.
     """
     if fuel_type and fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
 
     params = PriceHistoryParams(
         city=city,
@@ -73,12 +74,9 @@ def read_price_forecast(
     Uses ARIMA or XGBoost (whichever performs better).
     """
     if fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
          
-    try:
-        return generate_forecast(db, city=city, fuel_type=fuel_type, days_ahead=days)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return generate_forecast(db, city=city, fuel_type=fuel_type, days_ahead=days)
 
 
 @router.get("/anomalies", response_model=List[AnomalyOut])
@@ -92,9 +90,6 @@ def read_price_anomalies(
     Detect price anomalies (spikes/drops) using Z-score and Isolation Forest.
     """
     if fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
          
-    try:
-        return detect_anomalies(db, city=city, fuel_type=fuel_type, window_days=window)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return detect_anomalies(db, city=city, fuel_type=fuel_type, window_days=window)

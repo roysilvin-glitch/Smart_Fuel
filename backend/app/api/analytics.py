@@ -3,13 +3,14 @@ API endpoints for analytics and trends.
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas import TrendResponse, CityComparisonItem, VehicleOut, CityOut
 from app.services.price_service import get_trend_data, get_city_comparisons
 from app.models import FuelType, Vehicle, CityCoordinate
+from app.exceptions import InvalidFuelTypeError
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
@@ -27,7 +28,7 @@ def read_trends(
     Returns average, min, and max prices per day.
     """
     if fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
 
     data = get_trend_data(db, fuel_type=fuel_type, days=days, city=city, state=state)
     
@@ -50,7 +51,7 @@ def read_city_comparison(
     for easy cross-city comparison.
     """
     if fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
          
     return get_city_comparisons(db, fuel_type=fuel_type)
 

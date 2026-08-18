@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
-import { MapPin, Info } from 'lucide-react';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import { MapPin, Info, Car } from 'lucide-react';
+import EmptyState from '../components/common/EmptyState';
 import FilterBar from '../components/common/FilterBar';
 
 export default function TripPlanner() {
@@ -40,18 +40,18 @@ export default function TripPlanner() {
   return (
     <div className="max-w-5xl mx-auto pb-12">
       <div className="mb-8">
-        <h2 className="text-3xl font-bold text-white mb-2">Trip Cost Calculator</h2>
-        <p className="text-slate-400">Estimate fuel expenses and compare costs across different fuel types.</p>
+        <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">Trip Cost Calculator</h2>
+        <p className="text-slate-500 dark:text-slate-400">Estimate fuel expenses and compare costs across different fuel types.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Input Form */}
-        <div className="glass-card p-6 h-fit">
+        <div className="glass-card bg-white dark:bg-navy-800 p-6 h-fit rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <form onSubmit={handleCalculate} className="space-y-5">
             <div>
               <label className="label-text">Origin City</label>
               <select 
-                className="input-field" 
+                className="input-field bg-white dark:bg-navy-900 border-slate-300 dark:border-slate-700" 
                 value={origin} 
                 onChange={(e) => setOrigin(e.target.value)}
                 required
@@ -64,7 +64,7 @@ export default function TripPlanner() {
             <div>
               <label className="label-text">Destination City</label>
               <select 
-                className="input-field" 
+                className="input-field bg-white dark:bg-navy-900 border-slate-300 dark:border-slate-700" 
                 value={destination} 
                 onChange={(e) => setDestination(e.target.value)}
                 required
@@ -74,10 +74,10 @@ export default function TripPlanner() {
               </select>
             </div>
             
-            <div className="pt-4 border-t border-slate-700/50">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-700/50">
               <label className="label-text">Vehicle (Optional)</label>
               <select 
-                className="input-field" 
+                className="input-field bg-white dark:bg-navy-900 border-slate-300 dark:border-slate-700" 
                 value={vehicleId} 
                 onChange={(e) => {
                   setVehicleId(e.target.value);
@@ -101,10 +101,10 @@ export default function TripPlanner() {
                       key={f}
                       type="button"
                       onClick={() => setFuelType(f)}
-                      className={`flex-1 py-2 rounded-lg text-sm font-medium capitalize ${
+                      className={`flex-1 py-2 rounded-lg text-sm font-medium capitalize transition-colors ${
                         fuelType === f 
                           ? 'bg-cyan-600 text-white' 
-                          : 'bg-navy-700 text-slate-300 hover:bg-slate-700'
+                          : 'bg-slate-100 dark:bg-navy-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                       }`}
                     >
                       {f}
@@ -127,80 +127,83 @@ export default function TripPlanner() {
         {/* Results Area */}
         <div className="lg:col-span-2 space-y-6">
           {estError && (
-            <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-4 rounded-xl flex items-start gap-3">
+            <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/50 text-red-600 dark:text-red-400 p-4 rounded-xl flex items-start gap-3 shadow-sm">
               <Info className="w-5 h-5 shrink-0 mt-0.5" />
               <p>{estError}</p>
             </div>
           )}
 
           {!estimate && !estLoading && !estError && (
-            <div className="glass-card p-12 flex flex-col items-center justify-center text-slate-500 border-dashed">
-              <MapPin className="w-12 h-12 mb-4 opacity-50" />
-              <p>Enter your route to see cost estimates</p>
+            <div className="glass-card bg-white/50 dark:bg-navy-800/50 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm border-dashed flex-1 h-full">
+              <EmptyState 
+                icon={Car} 
+                title="Trip Cost Calculator" 
+                message="Select your origin and destination to calculate the estimated fuel cost for your trip." 
+              />
             </div>
           )}
 
           {estimate && (
-            <div className="glass-card p-6 border-cyan-500/30 bg-cyan-900/10">
-              <div className="flex justify-between items-start mb-6">
+            <div className="glass-card bg-white dark:bg-navy-800 p-6 border-cyan-200 dark:border-cyan-500/30 bg-cyan-50/50 dark:bg-cyan-900/10 rounded-xl shadow-sm">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
-                  <h3 className="text-xl font-bold text-white mb-1">Estimated Trip Cost</h3>
-                  <p className="text-slate-400 flex items-center gap-2">
-                    {estimate.origin} <span className="text-cyan-500">→</span> {estimate.destination}
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">Estimated Trip Cost</h3>
+                  <p className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                    {estimate.origin} <span className="text-cyan-600 dark:text-cyan-500">→</span> {estimate.destination}
                   </p>
                 </div>
-                <div className="text-right">
-                  <div className="text-4xl font-mono font-bold text-cyan-400">
+                <div className="text-left sm:text-right">
+                  <div className="text-4xl font-mono font-bold text-cyan-600 dark:text-cyan-400">
                     ₹{estimate.estimated_cost.toFixed(0)}
                   </div>
-                  <p className="text-sm text-slate-400">Total Fuel Cost</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">Total Fuel Cost</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-slate-700/50">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-slate-200 dark:border-slate-700/50">
                 <div>
-                  <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Distance</p>
-                  <p className="font-mono text-white text-lg">{estimate.distance_km} km</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Distance</p>
+                  <p className="font-mono text-slate-900 dark:text-white text-lg">{estimate.distance_km} km</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Vehicle</p>
-                  <p className="text-white text-sm truncate" title={estimate.vehicle_name}>{estimate.vehicle_name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Vehicle</p>
+                  <p className="text-slate-900 dark:text-white text-sm truncate" title={estimate.vehicle_name}>{estimate.vehicle_name}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Fuel Needed</p>
-                  <p className="font-mono text-white text-lg">{estimate.fuel_required_litres} L</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Fuel Needed</p>
+                  <p className="font-mono text-slate-900 dark:text-white text-lg">{estimate.fuel_required_litres} L</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Price Rate</p>
-                  <p className="font-mono text-white text-lg">₹{estimate.price_per_litre}/L</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Price Rate</p>
+                  <p className="font-mono text-slate-900 dark:text-white text-lg">₹{estimate.price_per_litre}/L</p>
                 </div>
               </div>
             </div>
           )}
 
           {comparison && (
-            <div className="glass-card p-6">
-              <h3 className="text-lg font-bold text-white mb-4">Cross-Fuel Comparison</h3>
-              <p className="text-sm text-slate-400 mb-6">Comparing costs for this route using generic vehicles.</p>
+            <div className="glass-card bg-white dark:bg-navy-800 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Cross-Fuel Comparison</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Comparing costs for this route using generic vehicles.</p>
               
               <div className="space-y-4">
                 {comparison.comparisons.map((c, i) => (
                   <div key={c.fuel_type} className="flex items-center gap-4">
-                    <div className="w-16 text-sm font-medium text-slate-300 capitalize">{c.fuel_type}</div>
-                    <div className="flex-1 bg-navy-800 rounded-full h-4 overflow-hidden relative">
+                    <div className="w-16 text-sm font-medium text-slate-600 dark:text-slate-300 capitalize">{c.fuel_type}</div>
+                    <div className="flex-1 bg-slate-100 dark:bg-navy-800 rounded-full h-4 overflow-hidden relative">
                       <div 
-                        className={`h-full rounded-full ${c.fuel_type === comparison.cheapest_fuel ? 'bg-emerald-500' : 'bg-slate-500'}`}
+                        className={`h-full rounded-full ${c.fuel_type === comparison.cheapest_fuel ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-500'}`}
                         style={{ 
                           width: `${(c.estimated_cost / comparison.comparisons[comparison.comparisons.length - 1].estimated_cost) * 100}%` 
                         }}
                       ></div>
                     </div>
-                    <div className="w-20 text-right font-mono text-white">₹{c.estimated_cost.toFixed(0)}</div>
+                    <div className="w-20 text-right font-mono text-slate-900 dark:text-white">₹{c.estimated_cost.toFixed(0)}</div>
                   </div>
                 ))}
               </div>
               
-              <div className="mt-6 pt-4 border-t border-slate-700/50 text-sm text-amber-400 bg-amber-900/10 p-3 rounded-lg flex items-start gap-2">
+              <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700/50 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/10 p-3 rounded-lg flex items-start gap-2">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
                   Using {comparison.cheapest_fuel} instead of the most expensive option could save you 

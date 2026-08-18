@@ -3,7 +3,8 @@ import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import FilterBar from '../components/common/FilterBar';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { TrendingUp, Activity, AlertCircle } from 'lucide-react';
+import EmptyState from '../components/common/EmptyState';
+import { TrendingUp, AlertCircle, LineChart as LineChartIcon } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { format, parseISO } from 'date-fns';
 
@@ -79,13 +80,13 @@ export default function Forecast() {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-navy-800 border border-slate-700 p-3 rounded-lg shadow-xl">
-          <p className="text-slate-300 text-sm mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
+        <div className="bg-white dark:bg-navy-800 border border-slate-200 dark:border-slate-700 p-3 rounded-lg shadow-xl">
+          <p className="text-slate-500 dark:text-slate-300 text-sm mb-1">{format(parseISO(label), 'MMM dd, yyyy')}</p>
           {data.historical !== null && (
-            <p className="text-slate-200 font-mono">Actual: ₹{data.historical.toFixed(2)}</p>
+            <p className="text-slate-800 dark:text-slate-200 font-mono">Actual: ₹{data.historical.toFixed(2)}</p>
           )}
           {data.forecast !== null && data.isPrediction && (
-            <p className="text-cyan-400 font-mono font-bold">Predicted: ₹{data.forecast.toFixed(2)}</p>
+            <p className="text-cyan-600 dark:text-cyan-400 font-mono font-bold">Predicted: ₹{data.forecast.toFixed(2)}</p>
           )}
         </div>
       );
@@ -96,8 +97,8 @@ export default function Forecast() {
   return (
     <div className="max-w-6xl mx-auto pb-12">
       <div className="mb-8">
-        <h2 className="text-3xl font-bold text-white mb-2">Price Forecast</h2>
-        <p className="text-slate-400">7-day price predictions powered by ML models (ARIMA/XGBoost).</p>
+        <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">Price Forecast</h2>
+        <p className="text-slate-500 dark:text-slate-400">7-day price predictions powered by ML models (ARIMA/XGBoost).</p>
       </div>
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 gap-4">
@@ -105,7 +106,7 @@ export default function Forecast() {
           <div>
             <label className="label-text">Select City</label>
             <select 
-              className="input-field w-64" 
+              className="input-field w-64 bg-white dark:bg-navy-800" 
               value={city} 
               onChange={(e) => setCity(e.target.value)}
             >
@@ -117,7 +118,7 @@ export default function Forecast() {
       </div>
 
       {error ? (
-        <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-6 rounded-xl flex items-center gap-4">
+        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/50 text-red-600 dark:text-red-400 p-6 rounded-xl flex items-center gap-4 shadow-sm">
           <AlertCircle className="w-8 h-8" />
           <div>
             <h3 className="font-bold">Prediction Failed</h3>
@@ -126,29 +127,29 @@ export default function Forecast() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3 glass-card p-6 h-[500px] flex flex-col">
-            <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-cyan-400" />
+          <div className="lg:col-span-3 glass-card bg-white dark:bg-navy-800 p-4 md:p-6 h-auto md:h-[500px] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-6 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-cyan-500 dark:text-cyan-400" />
               14-Day History & 7-Day Forecast
             </h3>
             
-            <div className="flex-1 min-h-0">
-              {loading ? <LoadingSpinner /> : (
+            <div className="flex-1 min-h-[300px] md:min-h-0">
+              {loading ? <LoadingSpinner text="Generating forecast..." /> : chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 20, right: 30, left: -20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" dark:stroke="#334155" vertical={false} />
                     <XAxis 
                       dataKey="date" 
                       tickFormatter={(val) => format(parseISO(val), 'MMM dd')} 
-                      stroke="#94a3b8" 
-                      tick={{ fill: '#94a3b8', fontSize: 12 }}
+                      stroke="#64748b" 
+                      tick={{ fill: '#64748b', fontSize: 12 }}
                       tickLine={false}
                       axisLine={false}
                       dy={10}
                     />
                     <YAxis 
-                      stroke="#94a3b8" 
-                      tick={{ fill: '#94a3b8', fontSize: 12 }}
+                      stroke="#64748b" 
+                      tick={{ fill: '#64748b', fontSize: 12 }}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(val) => `₹${val}`}
@@ -175,36 +176,40 @@ export default function Forecast() {
                     />
                   </LineChart>
                 </ResponsiveContainer>
+              ) : (
+                <EmptyState icon={LineChartIcon} title="No Forecast Data" message="There is no historical data to generate a forecast." />
               )}
             </div>
           </div>
 
           <div className="space-y-6">
-            <div className="glass-card p-6">
-              <h4 className="text-slate-400 text-sm font-medium mb-4 uppercase tracking-wider">Model Details</h4>
-              {loading ? <LoadingSpinner /> : forecast && (
+            <div className="glass-card bg-white dark:bg-navy-800 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-4 uppercase tracking-wider">Model Details</h4>
+              {loading ? <LoadingSpinner text="Evaluating..." /> : forecast ? (
                 <div className="space-y-4">
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Selected Model</p>
-                    <p className="font-mono text-cyan-400 bg-cyan-900/30 px-3 py-1 rounded w-max border border-cyan-800">
+                    <p className="font-mono text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-900/30 px-3 py-1 rounded w-max border border-cyan-200 dark:border-cyan-800">
                       {forecast.model_used}
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Mean Absolute Error (MAE)</p>
-                    <p className="font-mono text-white text-lg">₹{forecast.mae.toFixed(3)}</p>
+                    <p className="font-mono text-slate-800 dark:text-white text-lg">₹{forecast.mae?.toFixed(3) || '0.000'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Root Mean Sq Error (RMSE)</p>
-                    <p className="font-mono text-white text-lg">₹{forecast.rmse.toFixed(3)}</p>
+                    <p className="font-mono text-slate-800 dark:text-white text-lg">₹{forecast.rmse?.toFixed(3) || '0.000'}</p>
                   </div>
                   
-                  <div className="pt-4 border-t border-slate-700/50 mt-4">
-                    <p className="text-xs text-slate-400">
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-700/50 mt-4">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       The ML engine automatically evaluated ARIMA and XGBoost on a 14-day holdout set and selected the most accurate model.
                     </p>
                   </div>
                 </div>
+              ) : (
+                <EmptyState icon={AlertCircle} title="No Details" message="Metrics unavailable." />
               )}
             </div>
           </div>

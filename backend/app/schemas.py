@@ -2,7 +2,7 @@
 Pydantic schemas for API request/response validation.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from datetime import date
 from typing import Optional
 
@@ -45,10 +45,10 @@ class ForecastOut(BaseModel):
 
 class TripEstimateRequest(BaseModel):
     """Request body for trip cost estimation."""
-    origin: str
-    destination: str
-    vehicle_id: Optional[int] = None
-    fuel_type: Optional[str] = "petrol"
+    origin: str = Field(..., min_length=2, max_length=100)
+    destination: str = Field(..., min_length=2, max_length=100)
+    vehicle_id: Optional[int] = Field(None, gt=0)
+    fuel_type: Optional[str] = Field("petrol", pattern="^(petrol|diesel|cng)$")
 
 
 class TripEstimateResponse(BaseModel):
@@ -77,8 +77,8 @@ class FuelComparisonItem(BaseModel):
 
 class TripCompareRequest(BaseModel):
     """Request body for cross-fuel trip comparison."""
-    origin: str
-    destination: str
+    origin: str = Field(..., min_length=2, max_length=100)
+    destination: str = Field(..., min_length=2, max_length=100)
 
 
 class TripCompareResponse(BaseModel):
@@ -152,3 +152,27 @@ class CityComparisonItem(BaseModel):
     state: str
     price: float
     recorded_date: date
+
+# ── Auth Schemas ──────────────────────────────────────────────
+
+class UserCreate(BaseModel):
+    """User registration payload."""
+    email: EmailStr
+    password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
+
+
+class UserOut(BaseModel):
+    """User profile response."""
+    id: int
+    email: str
+    role: str
+    is_active: bool
+
+    model_config = {"from_attributes": True}
+
+
+class Token(BaseModel):
+    """JWT token response."""
+    access_token: str
+    token_type: str
+

@@ -3,7 +3,8 @@ SQLAlchemy ORM models for the SmartFuel database.
 """
 
 from sqlalchemy import (
-    Column, Integer, String, Float, Numeric, Date, Index, Enum as SAEnum
+    Column, Integer, String, Float, Numeric, Date, DateTime, Boolean,
+    Index, Enum as SAEnum, Text, func
 )
 import enum
 
@@ -17,6 +18,19 @@ class FuelType(str, enum.Enum):
     CNG = "cng"
 
 
+class SyncStatus(str, enum.Enum):
+    """Status of a data sync operation."""
+    SUCCESS = "success"
+    FAILURE = "failure"
+    PARTIAL = "partial"
+
+
+class UserRole(str, enum.Enum):
+    """User roles for RBAC."""
+    ADMIN = "admin"
+    USER = "user"
+
+
 class FuelPrice(Base):
     """Daily fuel price record for a city."""
     __tablename__ = "fuel_prices"
@@ -27,6 +41,9 @@ class FuelPrice(Base):
     fuel_type = Column(SAEnum(FuelType), nullable=False, index=True)
     price = Column(Numeric(8, 2), nullable=False)
     recorded_date = Column(Date, nullable=False, index=True)
+    source = Column(String(50), nullable=True, default="unknown")
+    fetched_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
+    is_backfilled = Column(Boolean, nullable=False, default=False)
 
     __table_args__ = (
         Index("ix_fuel_prices_lookup", "city", "fuel_type", "recorded_date"),
@@ -78,3 +95,37 @@ class CityCoordinate(Base):
 
     def __repr__(self):
         return f"<CityCoordinate {self.city} ({self.latitude}, {self.longitude})>"
+
+
+class SyncLog(Base):
+    """Log entry for each data ingestion sync attempt."""
+    __tablename__ = "sync_log"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    started_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(SAEnum(SyncStatus), nullable=False, default=SyncStatus.FAILURE)
+    source = Column(String(50), nullable=False, default="unknown")
+    records_fetched = Column(Integer, nullable=False, default=0)
+    records_inserted = Column(Integer, nullable=False, default=0)
+    duration_ms = Column(Integer, nullable=True)
+    error_message = Column(Text, nullable=True)
+
+    def __repr__(self):
+        return f"<SyncLog {self.status} at {self.started_at} ({self.records_inserted} records)>"
+
+
+class User(Base):
+    """Application user for auth."""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    email = Column(String(255), nullable=False, unique=True, index=True)
+    hashed_password = Column(String(255), nullable=False)
+    role = Column(SAEnum(UserRole), nullable=False, default=UserRole.USER)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    def __repr__(self):
+        return f"<User {self.email} ({self.role})>"
+

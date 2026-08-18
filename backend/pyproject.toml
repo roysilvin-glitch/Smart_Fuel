@@ -1,0 +1,17 @@
+[project]
+name = "smartfuel-backend"
+version = "1.0.0"
+description = "SmartFuel API Backend"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = "-v --tb=short"
+filterwarnings = [
+    "ignore::DeprecationWarning:pydantic.*:",
+    "ignore::DeprecationWarning:passlib.*:",
+    "ignore::UserWarning:xgboost.*:"
+]

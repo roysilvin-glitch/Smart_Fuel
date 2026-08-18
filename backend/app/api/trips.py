@@ -2,7 +2,7 @@
 API endpoints for trip cost estimation.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -12,6 +12,7 @@ from app.schemas import (
 )
 from app.services.trip_service import calculate_trip_estimate, compare_trip_costs
 from app.models import FuelType
+from app.exceptions import InvalidFuelTypeError, ValidationError
 
 router = APIRouter(prefix="/trip", tags=["trips"])
 
@@ -23,14 +24,12 @@ def estimate_trip(request: TripEstimateRequest, db: Session = Depends(get_db)):
     Can specify a specific vehicle or just a fuel type.
     """
     if request.fuel_type and request.fuel_type not in [ft.value for ft in FuelType]:
-         raise HTTPException(status_code=400, detail="Invalid fuel type")
+         raise InvalidFuelTypeError()
 
     try:
         return calculate_trip_estimate(db, request)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="An error occurred calculating the trip estimate.")
+        raise ValidationError(str(e))
 
 
 @router.post("/compare", response_model=TripCompareResponse)
@@ -42,6 +41,4 @@ def compare_trip(request: TripCompareRequest, db: Session = Depends(get_db)):
     try:
         return compare_trip_costs(db, request)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-         raise HTTPException(status_code=500, detail="An error occurred comparing trip costs.")
+        raise ValidationError(str(e))
